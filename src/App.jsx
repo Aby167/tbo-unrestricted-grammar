@@ -208,7 +208,7 @@ const Quiz = () => {
   );
 };
 
-const NAV = [["pengertian", "Pengertian"], ["hierarki", "Hierarki"], ["csg", "CSG & LBA"], ["simulator", "Simulator"], ["tm", "Turing Machine"], ["tm2", "Decidable"], ["kompleksitas", "Kompleksitas"], ["closure", "Sifat Tertutup"], ["halting", "Halting"], ["latihan", "Latihan"], ["video", "Video"], ["ringkasan", "Ringkasan"]];
+const NAV = [["pengertian", "Pengertian"], ["hierarki", "Hierarki"], ["simulator", "Simulator"], ["tm", "Turing Machine"], ["latihan", "Latihan"], ["video", "Video"]];
 
 export default function App() {
   const [open, setOpen] = useState(0);
@@ -243,14 +243,17 @@ export default function App() {
 
   return (
     <div className={"min-h-screen bg-gradient-to-b from-slate-50 via-white to-blue-50 text-slate-800 " + (dark ? "dk" : "")}>
-      <style>{DARK_CSS}</style>
+      <style>{DARK_CSS + ".navscroll{scrollbar-width:none}.navscroll::-webkit-scrollbar{display:none}"}</style>
       <nav className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-slate-200/70 shadow-sm">
-        <div className="max-w-4xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto">
-          <span className="font-serif font-bold text-blue-800 shrink-0 mr-2">TBO · Unrestricted Grammar</span>
-          {NAV.map(([id, l]) => (
-            <button key={id} onClick={() => go(id)} className="shrink-0 text-sm px-3 py-1.5 rounded-full text-slate-600 hover:bg-blue-100 hover:text-blue-800 transition">{l}</button>
-          ))}
-          <button onClick={() => setDark(!dark)} aria-label={dark ? "Ganti ke mode terang" : "Ganti ke mode gelap"} title={dark ? "Mode terang" : "Mode gelap"} className="ml-auto shrink-0 p-2 rounded-full text-slate-600 hover:bg-blue-100 hover:text-blue-800 transition">{dark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</button>
+        <div className="max-w-5xl mx-auto px-4 py-2 flex items-center gap-3">
+          <span className="font-serif font-bold text-blue-800 shrink-0 hidden sm:inline">TBO · Unrestricted Grammar</span>
+          <span className="font-serif font-bold text-blue-800 shrink-0 sm:hidden">TBO</span>
+          <div className="navscroll flex-1 min-w-0 flex items-center gap-1 overflow-x-auto">
+            {NAV.map(([id, l]) => (
+              <button key={id} onClick={() => go(id)} className="shrink-0 text-sm px-3 py-1.5 rounded-full text-slate-600 hover:bg-blue-100 hover:text-blue-800 transition">{l}</button>
+            ))}
+          </div>
+          <button onClick={() => setDark(!dark)} aria-label={dark ? "Ganti ke mode terang" : "Ganti ke mode gelap"} title={dark ? "Mode terang" : "Mode gelap"} className="shrink-0 p-2 rounded-full text-slate-600 hover:bg-blue-100 hover:text-blue-800 transition">{dark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</button>
         </div>
       </nav>
 
@@ -261,6 +264,7 @@ export default function App() {
           <p className="inline-block bg-white/15 backdrop-blur rounded-full px-3 py-1 text-blue-100 text-xs mb-4">Teori Bahasa dan Automata</p>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold leading-tight tracking-tight">Unrestricted Grammar</h1>
           <p className="mt-3 text-blue-100 max-w-xl">Chomsky Hierarchy Type 0: pengertian, perbandingan empat grammar, aturan produksi, dan Turing Machine sebagai pengenalnya.</p>
+          <p className="mt-4 text-sm text-blue-100">Disusun oleh <span className="font-semibold text-white">Muhammad Abyan Nazhir Arifin</span> · D121251077</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button onClick={() => go("video")} className="inline-flex items-center gap-2 bg-amber-300 text-slate-900 font-semibold px-5 py-2.5 rounded-xl shadow-lg hover:bg-amber-200 transition"><Play className="w-4 h-4" />Tonton video</button>
             <button onClick={() => go("simulator")} className="inline-flex items-center gap-2 border border-white/40 px-5 py-2.5 rounded-xl hover:bg-white/10 transition">Coba simulator</button>
@@ -638,7 +642,9 @@ export default function App() {
           </ol>
         </Sec>
       </main>
-      <footer className="text-center text-xs text-slate-500 py-10 border-t border-slate-200/70 mt-8">Bahan belajar Teori Bahasa dan Automata. Notasi dapat sedikit berbeda antar buku.</footer>
+      <footer className="text-center text-xs text-slate-500 py-10 border-t border-slate-200/70 mt-8"><p>Disusun oleh Muhammad Abyan Nazhir Arifin · D121251077</p>
+        <p className="mt-1">Bahan belajar Teori Bahasa dan Automata. Notasi dapat sedikit berbeda antar buku.</p>
+      </footer>
     </div>
   );
 }
