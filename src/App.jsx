@@ -38,8 +38,8 @@ const DERIVS = {
 DERIVS.a2k = { label: "aaaa: a^(2^k) untuk k = 2 (14 langkah)", desc: "V = {S, A, B, C, D, E}, Σ = {a}, Start = S. Grammar ini menghasilkan string a dengan panjang 2, 4, 8, dan seterusnya (pangkat dua). Simbol C menggandakan setiap a, lalu D atau E membawa penanda kembali ke kiri. Aturan AE → ε memendekkan string, jadi grammar ini bukan Type 1.", rules: ["S → ACaB", "Ca → aaC", "CB → DB", "CB → E", "aD → Da", "AD → AC", "aE → Ea", "AE → ε"],
   seq: [["S", "ACaB", 0], ["Ca", "aaC", 1], ["CB", "DB", 3], ["aD", "Da", 2], ["aD", "Da", 1], ["AD", "AC", 0], ["Ca", "aaC", 1], ["Ca", "aaC", 3], ["CB", "E", 5], ["aE", "Ea", 4], ["aE", "Ea", 3], ["aE", "Ea", 2], ["aE", "Ea", 1], ["AE", "", 0]] };
 const buildSteps = (d) => {
-  let t = "S";
-  const out = [{ pre: "", hl: "S", post: "", rule: null, note: "Mulai dari simbol awal S." }];
+  let t = d.start || "S";
+  const out = [{ pre: "", hl: t, post: "", rule: null, note: "Mulai dari simbol awal " + t + "." }];
   d.seq.forEach(([l, r, i], k) => {
     t = t.slice(0, i) + r + t.slice(i + l.length);
     const base = d.notes ? d.notes[k] : "Terapkan " + l + " → " + (r || "ε") + "." + (/[A-Z]/.test(t) ? "" : " Kini hanya terminal yang tersisa, jadi string " + t + " berhasil dihasilkan.");
@@ -210,8 +210,218 @@ const Quiz = () => {
 
 const NAV = [["pengertian", "Pengertian"], ["hierarki", "Hierarki"], ["simulator", "Simulator"], ["tm", "Turing Machine"], ["latihan", "Latihan"], ["video", "Video"]];
 
+const CFG_DERIVS = {
+  anbn: { label: "aaabbb: aⁿbⁿ untuk n = 3", desc: "V = {S}, Σ = {a, b}, Start = S. Contoh pasangan yang bersarang.", rules: ["S → aSb", "S → ε"], seq: [["S", "aSb", 0], ["S", "aSb", 1], ["S", "aSb", 2], ["S", "", 3]] },
+  expr: { label: "a+a*a: ekspresi aritmetika", desc: "V = {E, T, F}, Σ = {a, +, *, (, )}, Start = E. Penurunan paling kiri (leftmost).", rules: ["E → E+T", "E → T", "T → T*F", "T → F", "F → (E)", "F → a"], start: "E",
+    seq: [["E", "E+T", 0], ["E", "T", 0], ["T", "F", 0], ["F", "a", 0], ["T", "T*F", 2], ["T", "F", 2], ["F", "a", 2], ["F", "a", 4]] },
+};
+function MiniDeriv({ data }) {
+  const [k, setK] = useState(Object.keys(data)[0]);
+  const [st, setSt] = useState(0);
+  const steps = buildSteps(data[k]);
+  const c = steps[st];
+  const hist = steps.slice(0, st + 1).map((x) => x.pre + x.hl + x.post).join(" ⇒ ");
+  return (
+    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <label htmlFor="cfgex" className="text-sm">Contoh:</label>
+        <select id="cfgex" value={k} onChange={(e) => { setK(e.target.value); setSt(0); }} className="border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white">
+          {Object.entries(data).map(([key, d]) => <option key={key} value={key}>{d.label}</option>)}
+        </select>
+      </div>
+      <p className="text-sm mb-2">{data[k].desc}</p>
+      <p className="text-sm flex flex-wrap gap-1.5 items-center mb-3">Aturan: {data[k].rules.map((r) => <M key={r}>{r}</M>)}</p>
+      <div className="text-3xl font-serif tracking-widest py-5 text-center bg-slate-50 rounded-2xl overflow-x-auto" aria-live="polite">{c.pre}<span className={"px-1 rounded " + (st === steps.length - 1 ? "bg-green-200" : "bg-amber-200")}>{c.hl}</span>{c.post}</div>
+      <p className="text-center text-sm text-slate-700 mt-2 min-h-10">{c.rule && <M>{c.rule}</M>} {c.note}</p>
+      <p className="text-center font-serif italic text-sm text-slate-600 mt-1 overflow-x-auto">{hist}</p>
+      <div className="flex justify-center gap-2 mt-4">
+        <button disabled={st === 0} onClick={() => setSt(st - 1)} className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300 disabled:opacity-40"><ChevronLeft className="w-4 h-4" />Prev</button>
+        <button disabled={st === steps.length - 1} onClick={() => setSt(st + 1)} className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-600 text-white shadow-sm transition disabled:opacity-40">Next<ChevronRight className="w-4 h-4" /></button>
+        <button onClick={() => setSt(0)} className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300"><RotateCcw className="w-4 h-4" />Reset</button>
+      </div>
+    </div>
+  );
+}
+const ParseTree = () => {
+  const L = [[180, 25, 90, 85], [180, 25, 180, 85], [180, 25, 270, 85], [180, 85, 140, 150], [180, 85, 180, 150], [180, 85, 220, 150], [180, 150, 180, 205]];
+  const N = [[180, 25, "S", 1], [90, 85, "a", 0], [180, 85, "S", 1], [270, 85, "b", 0], [140, 150, "a", 0], [180, 150, "S", 1], [220, 150, "b", 0], [180, 205, "ε", 0]];
+  return (
+    <svg viewBox="0 0 360 230" className="w-full max-w-sm mx-auto" role="img" aria-label="Pohon penurunan untuk aabb">
+      {L.map((l, i) => <line key={i} x1={l[0]} y1={l[1]} x2={l[2]} y2={l[3]} stroke="#64748b" strokeWidth="1.5" />)}
+      {N.map((n, i) => (<g key={i}><circle cx={n[0]} cy={n[1]} r="16" fill={n[3] ? "#bfdbfe" : "#fde68a"} stroke="#3b82f6" strokeWidth="1.5" /><text x={n[0]} y={n[1] + 5} textAnchor="middle" fontSize="15" fill="#0f172a" fontStyle="italic">{n[2]}</text></g>))}
+    </svg>
+  );
+};
+const pdaInit = (w) => ({ w, q: "q0", i: 0, stack: ["Z"], st: "run", last: "" });
+const pdaStep = (m) => {
+  if (m.st !== "run") return m;
+  const top = m.stack[m.stack.length - 1];
+  if (m.i >= m.w.length) return m.stack.length === 1 ? { ...m, st: "acc", last: "Input habis dan tumpukan hanya berisi Z." } : { ...m, st: "rej", last: "Input habis tetapi tumpukan masih berisi A: jumlah a lebih banyak dari b." };
+  const c = m.w[m.i];
+  if (m.q === "q0" && c === "a") return { ...m, i: m.i + 1, stack: [...m.stack, "A"], last: "Baca a: dorong A ke tumpukan." };
+  if (c === "b" && top === "A") return { ...m, i: m.i + 1, q: "q1", stack: m.stack.slice(0, -1), last: "Baca b: ambil A dari tumpukan (pop)." };
+  if (c === "b") return { ...m, st: "rej", last: "Baca b tetapi tumpukan tidak punya A: b lebih banyak dari a." };
+  return { ...m, st: "rej", last: "Ada a setelah b: urutan salah." };
+};
+function PDADemo() {
+  const [w, setW] = useState("aabb");
+  const [m, setM] = useState(pdaInit("aabb"));
+  const [play, setPlay] = useState(false);
+  useEffect(() => {
+    if (!play) return;
+    if (m.st !== "run") { setPlay(false); return; }
+    const id = setTimeout(() => setM((x) => pdaStep(x)), 700);
+    return () => clearTimeout(id);
+  }, [play, m]);
+  const pick = (v) => { setW(v); setM(pdaInit(v)); setPlay(false); };
+  const done = m.st !== "run";
+  return (
+    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <label htmlFor="pdain" className="text-sm">Input:</label>
+        <select id="pdain" value={w} onChange={(e) => pick(e.target.value)} className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm bg-white">
+          <option value="aabb">aabb (diterima)</option><option value="aaabbb">aaabbb (diterima)</option><option value="aab">aab (ditolak)</option><option value="abb">abb (ditolak)</option>
+        </select>
+        <button onClick={() => setPlay(!play)} disabled={done} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-sm shadow-sm transition disabled:opacity-40">{play ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}{play ? "Jeda" : "Putar"}</button>
+        <button onClick={() => { setPlay(false); setM(pdaStep(m)); }} disabled={done} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm disabled:opacity-40">Langkah<ChevronRight className="w-4 h-4" /></button>
+        <button onClick={() => { setPlay(false); setM(pdaInit(w)); }} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm"><RotateCcw className="w-4 h-4" />Ulangi</button>
+      </div>
+      <div className="flex flex-wrap gap-8 items-start justify-center">
+        <div>
+          <p className="text-xs text-slate-500 mb-1">Input (▲ = posisi baca)</p>
+          <div className="flex">{w.split("").map((c, i) => (<div key={i} className="flex flex-col items-center"><div className={"w-10 h-10 border border-slate-300 rounded-lg flex items-center justify-center font-serif text-lg " + (i === m.i && !done ? "bg-amber-200 ring-2 ring-amber-400" : i < m.i ? "bg-slate-100 text-slate-500" : "bg-slate-50")}>{c}</div><div className="h-5 text-xs text-blue-700">{i === m.i && !done ? "▲" : ""}</div></div>))}</div>
+          <p className="text-sm mt-2">State: <M>{m.q}</M></p>
+        </div>
+        <div>
+          <p className="text-xs text-slate-500 mb-1">Tumpukan (atas ke bawah)</p>
+          <div className="flex flex-col-reverse w-16">{m.stack.map((s, i) => (<div key={i} className={"h-8 border border-slate-300 flex items-center justify-center font-serif " + (s === "Z" ? "bg-slate-100 rounded-b-lg" : "bg-sky-50")}>{s}</div>))}</div>
+        </div>
+      </div>
+      <p className="text-center text-xs text-slate-500 min-h-5 mt-3">{m.last}</p>
+      <p className={"text-center text-sm mt-2 rounded-lg p-2 " + (m.st === "acc" ? "bg-green-50 text-green-800" : m.st === "rej" ? "bg-amber-50 text-red-700" : "text-slate-500")} aria-live="polite">{m.st === "acc" ? "Accept: string aⁿbⁿ diterima." : m.st === "rej" ? "Reject: string ditolak." : "Tekan Putar atau Langkah."}</p>
+    </div>
+  );
+}
+function CfgPage() {
+  const rowsEx = [["aⁿbⁿ (n ≥ 0)", "S → aSb | ε", "ab, aabb"], ["Kurung seimbang", "S → (S)S | ε", "(), (())()"], ["Palindrom a dan b", "S → aSa | bSb | a | b | ε", "aba, abba"], ["Ekspresi aritmetika", "E → E+T | T; T → T*F | F; F → (E) | a", "a+a*a, (a+a)*a"], ["Bukan CFL", "tidak ada CFG-nya", "aⁿbⁿcⁿ (butuh Type 1)"]];
+  return (
+    <>
+      <Sec id="cfg-apa" icon={BookOpen} title="Apa itu Context-Free Grammar?">
+        <p className="mb-4">Context-Free Grammar (CFG) adalah grammar Type 2 dalam Chomsky Hierarchy. Disebut context-free karena satu non-terminal dapat diganti tanpa memperhatikan simbol di sekitarnya.</p>
+        <div className="grid sm:grid-cols-2 gap-3 mb-5">
+          <Card title="Bentuk formal">G = <M>(V, Σ, P, S)</M> dengan aturan <M>A → α</M>: sisi kiri tepat satu non-terminal A, sisi kanan α berupa string terminal dan/atau non-terminal (boleh ε).</Card>
+          <Card title="Bahasa dan mesinnya">Bahasa yang dihasilkan disebut Context-Free Language (CFL). Mesin pengenalnya adalah Pushdown Automaton (PDA).</Card>
+        </div>
+        <h3 className="font-semibold mb-2">Relasi dan klasifikasi Chomsky</h3>
+        <div className="rounded-2xl border-2 border-blue-900 bg-blue-50 p-3 text-slate-900" role="img" aria-label="Type 2 berada di dalam Type 1 dan di atas Type 3">
+          <p className="text-sm font-semibold">Type 0 · Unrestricted · Turing Machine</p>
+          <div className="mt-2 rounded-xl border-2 border-blue-800 bg-blue-100 p-3"><p className="text-sm font-semibold">Type 1 · Context-Sensitive · LBA</p>
+            <div className="mt-2 rounded-xl border-2 border-amber-500 bg-blue-200 p-3"><p className="text-sm font-semibold">Type 2 · Context-Free · Pushdown Automaton (topik halaman ini)</p>
+              <div className="mt-2 rounded-xl border-2 border-blue-600 bg-blue-300 p-3"><p className="text-sm font-semibold">Type 3 · Regular · Finite Automaton</p></div>
+            </div>
+          </div>
+        </div>
+        <ul className="list-disc pl-5 mt-3 space-y-1 text-sm text-slate-700">
+          <li>Setiap bahasa regular adalah CFL (regular grammar adalah kasus khusus CFG), tetapi tidak sebaliknya: aⁿbⁿ adalah CFL yang tidak regular.</li>
+          <li>Setiap CFL adalah context-sensitive, tetapi tidak sebaliknya: aⁿbⁿcⁿ bukan CFL.</li>
+        </ul>
+        <div className="mt-4"><Tbl head={["Aspek", "Regular (Type 3)", "Context-Free (Type 2)", "Context-Sensitive (Type 1)"]} rows={CMP} /></div>
+      </Sec>
+      <Sec id="cfg-mengapa" icon={Layers} title="Mengapa CFG diperlukan?">
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Card title="Regular tidak cukup">Finite automaton tidak bisa mencocokkan pasangan bersarang, seperti aⁿbⁿ atau kurung seimbang, karena tidak punya memori untuk menghitung.</Card>
+          <Card title="Sintaks bahasa pemrograman">Struktur program (ekspresi, blok, if, loop) ditulis dengan CFG, misalnya dalam notasi BNF, dan menjadi dasar parser pada compiler.</Card>
+          <Card title="Struktur hierarkis">CFG menghasilkan pohon penurunan yang cocok untuk data bersarang seperti HTML, XML, dan JSON.</Card>
+          <Card title="Kuat tetapi masih efisien">Parsing CFG umum dapat dilakukan dalam waktu O(n³) (algoritma CYK), dan subkelas seperti LL dan LR dapat diurai dalam waktu linear.</Card>
+        </div>
+      </Sec>
+      <Sec id="cfg-bagaimana" icon={ChevronRight} title="Bagaimana CFG bekerja?">
+        <p className="mb-4">Mulai dari simbol awal, ganti satu non-terminal dengan sisi kanan salah satu aturannya, ulangi sampai hanya terminal tersisa. Pada penurunan paling kiri (leftmost), yang selalu diganti adalah non-terminal paling kiri.</p>
+        <MiniDeriv data={CFG_DERIVS} />
+        <h3 className="font-semibold mt-6 mb-2">Pohon penurunan (parse tree) untuk aabb</h3>
+        <ParseTree />
+        <p className="text-xs text-slate-500 text-center">Dari S → aSb dua kali lalu S → ε. Daun dibaca dari kiri ke kanan: a a ε b b = aabb.</p>
+        <p className="mt-3 text-sm text-slate-600">Catatan: grammar disebut ambigu bila satu string punya lebih dari satu pohon penurunan, misalnya E → E+E | E*E | a untuk string a+a*a.</p>
+      </Sec>
+      <Sec id="cfg-mesin" icon={Cpu} title="Mesin logis: Pushdown Automaton (PDA)">
+        <div className="grid sm:grid-cols-2 gap-3 mb-5">
+          <Card title="Apa itu PDA?">Finite automaton yang ditambah <b>tumpukan (stack)</b> sebagai memori. Formalnya <M>(Q, Σ, Γ, δ, q₀, Z₀, F)</M>. PDA nondeterministik mengenali tepat kelas CFL, jadi setara dengan CFG.</Card>
+          <Card title="Bagaimana cara kerjanya?">Tiap langkah, PDA membaca simbol input (atau ε) dan puncak tumpukan, lalu pindah state dan mengganti puncak tumpukan (push atau pop). Input diterima jika habis terbaca dan PDA berada di state akhir atau tumpukan kosong.</Card>
+        </div>
+        <p className="mb-3 text-sm">Contoh PDA untuk aⁿbⁿ: setiap a mendorong A ke tumpukan, setiap b mengambil satu A. Diterima jika input habis dan tumpukan kembali hanya berisi Z.</p>
+        <PDADemo />
+        <p className="mt-3 text-sm text-slate-600">Catatan: PDA deterministik lebih lemah daripada PDA nondeterministik. Palindrom, misalnya, membutuhkan nondeterminisme untuk menebak titik tengahnya.</p>
+      </Sec>
+      <Sec id="cfg-contoh" icon={ListChecks} title="Contoh CFG">
+        <Tbl head={["Bahasa", "Grammar", "String contoh"]} rows={rowsEx} />
+      </Sec>
+    </>
+  );
+}
+const TOKC = { angka: "bg-amber-50 text-amber-900 border-amber-200", identifier: "bg-blue-100 text-blue-800 border-blue-100", operator: "bg-sky-50 text-blue-800 border-blue-100", kurung: "bg-green-50 text-green-800 border-slate-200", "tidak dikenali": "bg-slate-100 text-red-700 border-slate-200" };
+const tokType = (t) => (/^\d+$/.test(t) ? "angka" : /^[A-Za-z_]\w*$/.test(t) ? "identifier" : /^[=+\-*/]$/.test(t) ? "operator" : /^[()]$/.test(t) ? "kurung" : "tidak dikenali");
+function LexerDemo() {
+  const [txt, setTxt] = useState("total = harga * 2 + (pajak - 5)");
+  const toks = txt.match(/\d+|[A-Za-z_]\w*|[=+\-*/()]|\S/g) || [];
+  return (
+    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+      <label htmlFor="lex" className="text-sm font-semibold">Ketik satu baris kode sederhana:</label>
+      <input id="lex" value={txt} onChange={(e) => setTxt(e.target.value)} className="mt-2 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono bg-white" />
+      <div className="flex flex-wrap gap-2 mt-4">{toks.map((t, i) => (<span key={i} className={"border rounded-lg px-2 py-1 text-sm " + TOKC[tokType(t)]}><span className="font-mono">{t}</span> <span className="text-xs opacity-70">{tokType(t)}</span></span>))}</div>
+      <p className="text-xs text-slate-500 mt-3">Tahap ini disebut analisis leksikal. Aturan pengenal token seperti angka dan identifier adalah bahasa regular, sehingga bisa dikenali finite automaton atau regular expression.</p>
+    </div>
+  );
+}
+const REGS = [{ n: "Email", re: /^[\w.+-]+@[\w-]+\.[A-Za-z]{2,}$/, ex: "nama@kampus.ac.id" }, { n: "Nomor HP Indonesia", re: /^(\+62|62|0)8[1-9][0-9]{6,10}$/, ex: "081234567890" }, { n: "Warna heksadesimal", re: /^#[0-9a-fA-F]{6}$/, ex: "#1d4ed8" }];
+function RegexDemo() {
+  const [i, setI] = useState(0);
+  const [v, setV] = useState(REGS[0].ex);
+  const ok = REGS[i].re.test(v);
+  return (
+    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+      <div className="flex flex-wrap gap-2 mb-3">{REGS.map((r, k) => (<button key={r.n} onClick={() => { setI(k); setV(r.ex); }} className={"px-3 py-1.5 rounded-full text-sm border " + (i === k ? "bg-blue-700 text-white border-blue-700" : "border-slate-300")}>{r.n}</button>))}</div>
+      <p className="text-sm mb-2">Pola: <M>{REGS[i].re.source}</M></p>
+      <input aria-label="Teks yang diuji" value={v} onChange={(e) => setV(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono bg-white" />
+      <p className={"mt-3 text-sm rounded-lg p-2 " + (ok ? "bg-green-50 text-green-800" : "bg-amber-50 text-red-700")}>{ok ? "Cocok: teks sesuai pola." : "Tidak cocok dengan pola."}</p>
+    </div>
+  );
+}
+function PmPage() {
+  const peta = [["Regular expression dan finite automaton", "Lexer compiler, validasi input form, pencarian teks (grep), syntax highlighting", "Validasi email atau nomor HP, find and replace di editor"], ["Finite state machine", "Protokol jaringan, alur antarmuka, kontrol perangkat, perilaku karakter game", "Status koneksi TCP, lampu lalu lintas, mesin penjual otomatis"], ["Context-free grammar dan PDA", "Parser bahasa pemrograman dan format data bersarang", "Compiler (yacc, bison, ANTLR), parser HTML, XML, dan JSON"], ["Turing machine dan decidability", "Batas dari apa yang bisa dilakukan program", "Tidak ada alat yang dapat memeriksa semua bug program secara sempurna (halting problem)"], ["Kompleksitas (P, NP)", "Memilih algoritma dan menilai kelayakan solusi", "Penjadwalan dan rute optimal; keamanan kriptografi bertumpu pada masalah yang dianggap sulit"], ["Pencocokan pola dengan automata", "Keamanan dan bioinformatika", "Deteksi tanda tangan malware dan pola DNA"]];
+  const alur = [["Kode sumber", "teks program"], ["Lexer", "regex / finite automaton"], ["Parser", "CFG / PDA"], ["Analisis semantik", "aturan tipe dan makna"], ["Kode mesin", "hasil akhir"]];
+  const pilih = [["Memeriksa format sederhana (email, tanggal)", "Regular expression", "Tidak butuh memori tambahan"], ["Memeriksa kurung atau tag bersarang", "Parser CFG / PDA", "Perlu menghitung pasangan: butuh stack"], ["Mengurai sintaks bahasa pemrograman", "Generator parser (LL/LR)", "Struktur hierarkis dan rekursif"], ["Memastikan program pasti berhenti atau bebas bug", "Tidak ada solusi umum", "Batas komputasi: halting problem"]];
+  return (
+    <>
+      <Sec id="pm-peta" icon={Layers} title="Peta pemanfaatan ilmunya">
+        <p className="mb-4">Teori bahasa formal dan automata bukan hanya teori: konsepnya menjadi dasar banyak alat yang dipakai sehari-hari di dunia IT.</p>
+        <Tbl head={["Konsep", "Dipakai untuk", "Contoh nyata"]} rows={peta} />
+      </Sec>
+      <Sec id="pm-alur" icon={Cpu} title="Contoh utama: alur compiler">
+        <div className="flex flex-col sm:flex-row sm:items-stretch gap-2">
+          {alur.map(([a, b], i) => (<div key={a} className="flex sm:flex-1 items-center gap-2"><div className="flex-1 bg-white border border-slate-200/80 rounded-2xl p-3 shadow-sm text-center"><p className="font-semibold text-sm">{a}</p><p className="text-xs text-slate-500">{b}</p></div>{i < alur.length - 1 && <ChevronRight className="w-4 h-4 text-blue-700 shrink-0 rotate-90 sm:rotate-0" />}</div>))}
+        </div>
+        <p className="mt-3 text-sm text-slate-600">Lexer memecah teks menjadi token memakai bahasa regular, lalu parser menyusun token menjadi struktur program memakai CFG.</p>
+      </Sec>
+      <Sec id="pm-demo" icon={Film} title="Coba sendiri">
+        <h3 className="font-semibold mb-2">Lexer: memecah kode menjadi token</h3>
+        <LexerDemo />
+        <h3 className="font-semibold mt-6 mb-2">Regular expression: validasi format</h3>
+        <RegexDemo />
+      </Sec>
+      <Sec id="pm-pilih" icon={ListChecks} title="Memilih alat yang tepat">
+        <Tbl head={["Masalah", "Alat yang tepat", "Alasan"]} rows={pilih} />
+      </Sec>
+    </>
+  );
+}
+const PAGES = [["ug", "Unrestricted Grammar"], ["cfg", "Context-Free Grammar"], ["pm", "Pemanfaatan"]];
+const NAVS = { cfg: [["cfg-apa", "Apa & Posisi"], ["cfg-mengapa", "Mengapa"], ["cfg-bagaimana", "Bagaimana"], ["cfg-mesin", "PDA"], ["cfg-contoh", "Contoh"]], pm: [["pm-peta", "Peta"], ["pm-alur", "Compiler"], ["pm-demo", "Demo"], ["pm-pilih", "Alat tepat"]] };
+const HERO = { ug: { t: "Unrestricted Grammar", s: "Chomsky Hierarchy Type 0: pengertian, perbandingan empat grammar, aturan produksi, dan Turing Machine sebagai pengenalnya." }, cfg: { t: "Context-Free Grammar", s: "Apa, mengapa, dan bagaimana: relasi dengan hierarki Chomsky, penurunan, pohon penurunan, Pushdown Automaton, serta contoh bahasa." }, pm: { t: "Pemanfaatan Teori Bahasa Formal & Automata", s: "Dari compiler dan regular expression sampai batas komputasi: di mana ilmu ini dipakai di dunia IT." } };
+
 export default function App() {
   const [open, setOpen] = useState(0);
+  const [pg, setPg] = useState("ug");
+  const goPage = (k) => { setPg(k); try { window.scrollTo({ top: 0 }); } catch (e) {} };
   const [inp, setInp] = useState("aabb");
   const [tm, setTm] = useState(initTM("aabb"));
   const [play, setPlay] = useState(false);
@@ -245,34 +455,52 @@ export default function App() {
     <div className={"min-h-screen bg-gradient-to-b from-slate-50 via-white to-blue-50 text-slate-800 " + (dark ? "dk" : "")}>
       <style>{DARK_CSS + ".navscroll{scrollbar-width:none}.navscroll::-webkit-scrollbar{display:none}"}</style>
       <nav className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-slate-200/70 shadow-sm">
-        <div className="max-w-5xl mx-auto px-4 py-2 flex items-center gap-3">
-          <span className="font-serif font-bold text-blue-800 shrink-0 hidden sm:inline">TBO · Unrestricted Grammar</span>
-          <span className="font-serif font-bold text-blue-800 shrink-0 sm:hidden">TBO</span>
-          <div className="navscroll flex-1 min-w-0 flex items-center gap-1 overflow-x-auto">
-            {NAV.map(([id, l]) => (
+        <div className="max-w-5xl mx-auto px-4 pt-2 pb-1 flex items-center gap-3">
+          <div className="min-w-0 flex-1 sm:flex-none flex items-center gap-2.5">
+            <span className="font-serif font-bold text-blue-800 shrink-0 text-lg">TBO</span>
+            <span className="w-px h-8 bg-slate-300 shrink-0" />
+            <div className="min-w-0 leading-tight">
+              <p className="font-serif font-bold text-slate-900 text-base sm:text-lg truncate">{HERO[pg].t}</p>
+              <p className="text-xs text-slate-500 truncate">Teori Bahasa dan Automata</p>
+            </div>
+          </div>
+          <div className="navscroll hidden sm:flex flex-1 min-w-0 items-center gap-1 overflow-x-auto">
+            {(pg === "ug" ? NAV : NAVS[pg]).map(([id, l]) => (
               <button key={id} onClick={() => go(id)} className="shrink-0 text-sm px-3 py-1.5 rounded-full text-slate-600 hover:bg-blue-100 hover:text-blue-800 transition">{l}</button>
             ))}
           </div>
           <button onClick={() => setDark(!dark)} aria-label={dark ? "Ganti ke mode terang" : "Ganti ke mode gelap"} title={dark ? "Mode terang" : "Mode gelap"} className="shrink-0 p-2 rounded-full text-slate-600 hover:bg-blue-100 hover:text-blue-800 transition">{dark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</button>
+        </div>
+        <div className="navscroll max-w-5xl mx-auto px-4 pb-1 flex items-center gap-2 overflow-x-auto">
+          {PAGES.map(([k, l]) => <button key={k} onClick={() => goPage(k)} aria-current={pg === k ? "page" : undefined} className={"shrink-0 text-sm px-3 py-1.5 rounded-full font-semibold transition " + (pg === k ? "bg-blue-700 text-white shadow-sm" : "text-slate-700 hover:bg-blue-100")}>{l}</button>)}
+        </div>
+        <div className="navscroll sm:hidden max-w-5xl mx-auto px-4 pb-2 flex items-center gap-1 overflow-x-auto">
+          {(pg === "ug" ? NAV : NAVS[pg]).map(([id, l]) => (
+              <button key={id} onClick={() => go(id)} className="shrink-0 text-xs px-2.5 py-1 rounded-full text-slate-600 hover:bg-blue-100 hover:text-blue-800 transition">{l}</button>
+            ))}
         </div>
       </nav>
 
       <header className="relative overflow-hidden bg-gradient-to-br from-blue-900 via-blue-700 to-sky-600 text-white">
         <div className="absolute -top-24 -right-16 w-80 h-80 rounded-full bg-white/10 blur-2xl" />
         <div className="absolute -bottom-28 -left-10 w-72 h-72 rounded-full bg-sky-400/20 blur-3xl" />
-        <div className="relative max-w-4xl mx-auto px-4 py-20">
-          <p className="inline-block bg-white/15 backdrop-blur rounded-full px-3 py-1 text-blue-100 text-xs mb-4">Teori Bahasa dan Automata</p>
-          <h1 className="text-5xl sm:text-6xl font-serif font-bold leading-tight tracking-tight">Unrestricted Grammar</h1>
-          <p className="mt-3 text-blue-100 max-w-xl">Chomsky Hierarchy Type 0: pengertian, perbandingan empat grammar, aturan produksi, dan Turing Machine sebagai pengenalnya.</p>
+        <div className="relative max-w-4xl mx-auto px-4 py-14">
+          <h1 className="text-4xl sm:text-6xl font-serif font-bold leading-tight tracking-tight mb-4">{HERO[pg].t}</h1>
+          <p className="text-blue-50 text-lg sm:text-xl max-w-2xl leading-relaxed">{HERO[pg].s}</p>
           <p className="mt-4 text-sm text-blue-100">Disusun oleh <span className="font-semibold text-white">Muhammad Abyan Nazhir Arifin</span> · D121251077</p>
           <div className="mt-6 flex flex-wrap gap-3">
+            {pg === "ug" ? (<>
             <button onClick={() => go("video")} className="inline-flex items-center gap-2 bg-amber-300 text-slate-900 font-semibold px-5 py-2.5 rounded-xl shadow-lg hover:bg-amber-200 transition"><Play className="w-4 h-4" />Tonton video</button>
             <button onClick={() => go("simulator")} className="inline-flex items-center gap-2 border border-white/40 px-5 py-2.5 rounded-xl hover:bg-white/10 transition">Coba simulator</button>
+            </>) : (
+              <button onClick={() => go(NAVS[pg][0][0])} className="inline-flex items-center gap-2 bg-amber-300 text-slate-900 font-semibold px-5 py-2.5 rounded-xl shadow-lg hover:bg-amber-200 transition">Mulai belajar</button>
+            )}
           </div>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4">
+        {pg === "ug" && (<>
         <Sec id="pengertian" icon={BookOpen} title="Pengertian & Formalisme">
           <p className="mb-4">Unrestricted Grammar adalah tata bahasa formal Type 0. Disebut tidak terbatas karena aturan produksinya tidak memiliki pembatasan bentuk dan panjang yang ketat seperti Type 1, 2, dan 3.</p>
           <div className="bg-gradient-to-r from-blue-50 to-sky-50 border border-blue-100 rounded-2xl p-6 mb-4 text-center text-3xl font-serif italic text-blue-900 shadow-sm">G = (V, Σ, P, S)</div>
@@ -641,6 +869,9 @@ export default function App() {
             <li>Chomsky, N. (1959). On certain formal properties of grammars. <i>Information and Control, 2</i>(2), 137–167.</li>
           </ol>
         </Sec>
+        </>)}
+        {pg === "cfg" && <CfgPage />}
+        {pg === "pm" && <PmPage />}
       </main>
       <footer className="text-center text-xs text-slate-500 py-10 border-t border-slate-200/70 mt-8"><p>Disusun oleh Muhammad Abyan Nazhir Arifin · D121251077</p>
         <p className="mt-1">Bahan belajar Teori Bahasa dan Automata. Notasi dapat sedikit berbeda antar buku.</p>
